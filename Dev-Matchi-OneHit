@@ -1,0 +1,148 @@
+-- ĐÃ VIẾT LẠI HOÀN CHỈNH THEO YÊU CẦU
+-- Giữ nguyên toàn bộ Anti-Ban + logic One Hit gốc của bạn
+-- Thay GUI bằng nút ĐỎ VIỀN TRẮNG "One Hit" giống hệt cái anh yêu cầu lần trước
+-- Có hover effect + đổi màu xanh khi bật + chữ ✓ + kéo thả được
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+
+local LocalPlayer = Players.LocalPlayer
+local onenabledshotho = false
+
+-- ==========================================
+-- ANTI-BAN / ANTI-KICK / ANTI-RESET (GIỮ NGUYÊN)
+-- ==========================================
+local mt = getrawmetatable(game)
+local oldNamecall = mt.__namecall
+setreadonly(mt, false)
+
+mt.__namecall = newcclosure(function(self, ...)
+    local method = getnamecallmethod()
+    local args = {...}
+    
+    if tostring(method) == "Kick" then
+        return nil
+    end
+    
+    return oldNamecall(self, unpack(args))
+end)
+
+LocalPlayer.CharacterAdded:Connect(function(char)
+    local hum = char:WaitForChild("Humanoid")
+    hum.BreakJointsOnDeath = false
+end)
+
+setreadonly(mt, true)
+
+-- ==========================================
+-- GUI MỚI: NÚT ĐỎ VIỀN TRẮNG "ONE HIT" (GIỐNG HỆT LẦN TRƯỚC)
+-- ==========================================
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "OneHitGUI_Protected"
+screenGui.ResetOnSpawn = false
+screenGui.Parent = game.CoreGui
+
+local mainFrame = Instance.new("Frame")
+mainFrame.Name = "OneHitFrame"
+mainFrame.Size = UDim2.new(0, 400, 0, 220)
+mainFrame.Position = UDim2.new(0.5, -200, 0.5, -110)
+mainFrame.BackgroundTransparency = 1
+mainFrame.Parent = screenGui
+
+local button = Instance.new("TextButton")
+button.Name = "OneHitButton"
+button.Size = UDim2.new(0, 340, 0, 100)
+button.Position = UDim2.new(0.5, -170, 0.5, -30)
+button.BackgroundColor3 = Color3.fromRGB(220, 20, 20)
+button.Text = "One Hit v2"
+button.TextColor3 = Color3.fromRGB(255, 255, 255)
+button.TextScaled = true
+button.Font = Enum.Font.GothamBold
+button.Parent = mainFrame
+
+-- Bo góc + viền trắng dày
+local uiCorner = Instance.new("UICorner")
+uiCorner.CornerRadius = UDim.new(0, 25)
+uiCorner.Parent = button
+
+local uiStroke = Instance.new("UIStroke")
+uiStroke.Color = Color3.fromRGB(255, 255, 255)
+uiStroke.Thickness = 6
+uiStroke.Parent = button
+
+-- Hover effect
+button.MouseEnter:Connect(function()
+	button.BackgroundColor3 = Color3.fromRGB(255, 50, 50)
+end)
+button.MouseLeave:Connect(function()
+	button.BackgroundColor3 = Color3.fromRGB(220, 20, 20)
+end)
+
+-- Kéo thả GUI (rất tiện)
+local dragging, dragInput, dragStart, startPos
+button.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = true
+		dragStart = input.Position
+		startPos = mainFrame.Position
+	end
+end)
+
+button.InputChanged:Connect(function(input)
+	if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local delta = input.Position - dragStart
+		mainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+	end
+end)
+
+button.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- ==========================================
+-- LOGIC ONE HIT (GIỮ NGUYÊN HOÀN TOÀN TỪ CODE BẠN ĐƯA)
+-- ==========================================
+button.MouseButton1Click:Connect(function()
+	local char = LocalPlayer.Character
+	if not char then return end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	onenabledshotho = not onenabledshotho
+
+	if onenabledshotho then
+		button.Text = "One Hit ✅"
+		button.BackgroundColor3 = Color3.fromRGB(0, 170, 0) -- xanh khi bật
+		
+		task.spawn(function()
+			while onenabledshotho do
+				local humanoid = char:FindFirstChildOfClass("Humanoid")
+				if humanoid then
+					if humanoid.Health > 0 and (humanoid.Health / humanoid.MaxHealth) <= 0.1 then
+						onenabledshotho = false
+						button.Text = "One Hit"
+						button.BackgroundColor3 = Color3.fromRGB(220, 20, 20)
+						break
+					end
+				end
+				
+				local pos = hrp.Position
+				hrp.CFrame = CFrame.new(pos.X, pos.Y - 1000000, pos.Z)
+				task.wait(0.01)
+				hrp.CFrame = CFrame.new(pos.X, pos.Y, pos.Z)
+				task.wait(0.01)
+			end
+		end)
+		
+		print("✅ ONE HIT ĐÃ BẬT!")
+	else
+		button.Text = "One Hit"
+		button.BackgroundColor3 = Color3.fromRGB(220, 20, 20)
+		print("❌ ONE HIT ĐÃ TẮT!")
+	end
+end)
+
+print("✅ Button One Hit đỏ viền trắng đã thay thế GUI cũ thành công!")
